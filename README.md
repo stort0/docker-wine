@@ -128,7 +128,7 @@ docker run --rm -it stort0/docker-wine:full-2026 bash
 docker exec -it <container> bash
 
 wine:~/.wine/drive_c$ cmake --version  # works, calls CMake through wine
-wine:~/.wine/drive_c$ cmd              # Opens the windows CMD
+wine:~/.wine/drive_c$ cmd              # opens the windows CMD
 C:>
 ```
 
