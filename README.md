@@ -122,6 +122,16 @@ docker exec -it wine-container bash
 
 wine:~/.wine/drive_c$ cmake --version  # works, calls CMake through wine
 wine:~/.wine/drive_c$ cmd              # Opens the windows CMD
+C:>
+```
+
+or directly:
+
+```bash
+docker run --rm -itdf --name wine-container stort0/docker-wine:full-2026
+docker exec -it wine-container cmd
+
+C:>
 ```
 
 A minimal devcontainer works immediately, with no terminal profile or extra packages:
