@@ -28,8 +28,10 @@ A full MSVC installation is extracted from Windows because it is not freely redi
 ### Software
 
 * Docker Engine 20+
-* For `./download-tools.sh` only: VirtualBox 7.x, Vagrant 2.x, and the Vagrant box
-  * `gusztavvargadr/windows-11` (shared by VS 2022 and VS 2026; downloaded automatically if missing)
+* For the `./download-tools.sh` flow only:
+  * VirtualBox 7.x
+  * Vagrant 2.x
+  * Vagrant box `gusztavvargadr/windows-11` (downloaded automatically if missing)
 * Vagrant's built-in WinRM support
   * Ruby Erb is required (`extra/ruby-erb` on Arch)
 
@@ -88,6 +90,9 @@ Interactive Windows CMD:
 
 ```bash
 docker run --rm -it stort0/docker-wine:full-2026
+# or in a running container
+docker exec -it <container> cmd
+
 C:>cl /?
 C:>conan --version
 C:>cmake --version
@@ -118,20 +123,12 @@ Each wrapper loads `C:\x64.bat` inside Wine and runs the corresponding Windows t
 There is also `cmd`, which opens the Windows CMD.
 
 ```bash
-docker run --rm -itdf --name wine-container stort0/docker-wine:full-2026
-docker exec -it wine-container bash
+docker run --rm -it stort0/docker-wine:full-2026 bash
+# or in a running container
+docker exec -it <container> bash
 
 wine:~/.wine/drive_c$ cmake --version  # works, calls CMake through wine
 wine:~/.wine/drive_c$ cmd              # Opens the windows CMD
-C:>
-```
-
-or directly:
-
-```bash
-docker run --rm -itdf --name wine-container stort0/docker-wine:full-2026
-docker exec -it wine-container cmd
-
 C:>
 ```
 
@@ -140,7 +137,7 @@ A minimal devcontainer works immediately, with no terminal profile or extra pack
 ```json
 {
   "$schema": "https://raw.githubusercontent.com/devcontainers/spec/refs/heads/main/schemas/devContainer.schema.json",
-  "name": "MSVC",
+  "name": "Windows",
   "image": "stort0/docker-wine:full-2026"
 }
 ```
