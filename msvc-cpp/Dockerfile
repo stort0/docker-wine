@@ -75,7 +75,7 @@ COPY --chown=root:root msvc-cpp/msvc-wine-run /usr/local/bin/msvc-wine-run
 COPY --chown=wine:root msvc-cpp/msvc-run.bat /home/wine/.wine/drive_c/msvc-run.bat
 COPY --chown=wine:root msvc-cpp/vswhere.c /home/wine/.wine/drive_c/vswhere.c
 RUN chmod 755 /usr/local/bin/msvc-wine-run \
-    && ln -sf /usr/local/bin/wine64-entrypoint /usr/local/bin/msvc-cmd \
+    && ln -sf /usr/local/bin/wine64-entrypoint /usr/local/bin/cmd \
     && for t in cmake ctest cpack ninja conan cl link lib nmake ml64 rc dumpbin editbin git candle light heat insignia; do \
          ln -sf msvc-wine-run "/usr/local/bin/${t}"; \
        done \

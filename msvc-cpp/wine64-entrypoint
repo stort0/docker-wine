@@ -14,11 +14,16 @@ printf '@echo off\r\ncall C:\\x64.bat\r\n' > "$batch"
 if (($#)); then
     printf '%%*\r\n' >> "$batch"
 fi
+interactive=0
 if (($# == 0)) || [ -t 0 ] || [ -t 1 ]; then
     printf 'cmd /k\r\n' >> "$batch"
+    interactive=1
 fi
 
 wine64 cmd /c C:\\entrypoint.bat "$@"
 
 rm -f "$batch"
+if ((interactive)) && { [ -t 0 ] || [ -t 1 ]; }; then
+    printf '\n'
+fi
 exit 0

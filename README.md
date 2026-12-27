@@ -114,14 +114,14 @@ The images also install Linux wrappers in `/usr/local/bin` for:
 - `insignia`
 
 Each wrapper loads `C:\x64.bat` inside Wine and runs the corresponding Windows tool.
-There is also `msvc-cmd`, which opens the Windows CMD.
+There is also `cmd`, which opens the Windows CMD.
 
 ```bash
 docker run --rm -itdf --name wine-container stort0/docker-wine:full-2026
 docker exec -it wine-container bash
 
 wine:~/.wine/drive_c$ cmake --version  # works, calls CMake through wine
-wine:~/.wine/drive_c$ msvc-cmd  # Opens the windows CMD
+wine:~/.wine/drive_c$ cmd  # Opens the windows CMD
 ```
 
 A minimal devcontainer works immediately, with no terminal profile or extra packages:
