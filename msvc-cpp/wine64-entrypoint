@@ -18,7 +18,7 @@ if (($# == 0)) || [ -t 0 ] || [ -t 1 ]; then
     printf 'cmd /k\r\n' >> "$batch"
 fi
 
-wine64 cmd /k C:\\entrypoint.bat "$@"
+wine64 cmd /c C:\\entrypoint.bat "$@"
 
 rm -f "$batch"
 exit 0
