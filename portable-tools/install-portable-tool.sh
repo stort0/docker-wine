@@ -83,7 +83,7 @@ case "$platform" in
 
         for b in "${binaries[@]}"; do
             name="$(basename -- "$b")"
-            ln -sf msvc-wine-run "/usr/local/bin/$name"
+            ln -sf wine-run "/usr/local/bin/$name"
         done
         ;;
     linux)

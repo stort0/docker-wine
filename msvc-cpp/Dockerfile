@@ -71,13 +71,13 @@ RUN sed -i 's/manager/store/g' /home/wine/.wine/drive_c/Tools/Git/etc/gitconfig
 
 # Linux-side wrappers so the Windows toolchain works from bash, docker exec and
 # plain devcontainers (no custom terminal profile required).
-COPY --chown=root:root msvc-cpp/msvc-wine-run /usr/local/bin/msvc-wine-run
+COPY --chown=root:root msvc-cpp/wine-run /usr/local/bin/wine-run
 COPY --chown=wine:root msvc-cpp/msvc-run.bat /home/wine/.wine/drive_c/msvc-run.bat
 COPY --chown=wine:root msvc-cpp/vswhere.c /home/wine/.wine/drive_c/vswhere.c
-RUN chmod 755 /usr/local/bin/msvc-wine-run \
+RUN chmod 755 /usr/local/bin/wine-run \
     && ln -sf /usr/local/bin/wine64-entrypoint /usr/local/bin/cmd \
     && for t in cmake ctest cpack ninja conan cl link lib nmake ml64 rc dumpbin editbin git candle light heat insignia; do \
-         ln -sf msvc-wine-run "/usr/local/bin/${t}"; \
+         ln -sf wine-run "/usr/local/bin/${t}"; \
        done \
     && mkdir -p "/home/wine/.wine/drive_c/Program Files (x86)/Microsoft Visual Studio/Installer" \
     && printf '[\n  {\n    "instanceId": "00000000-0000-0000-0000-000000000000",\n    "installationPath": "C:\\\\Tools\\\\%s",\n    "installationVersion": "%s",\n    "displayName": "Visual Studio Community %s",\n    "productId": "Microsoft.VisualStudio.Product.Community"\n  }\n]\n' \
