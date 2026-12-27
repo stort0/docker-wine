@@ -45,7 +45,7 @@ build_base() {
 }
 
 build_msvc() {
-  local tag="$1" packages="$2" vs_dir="$3" vc_zip="$4" x64_bat="$5" conan_msvc="$6" vs_major="$7" vs_version="$8"
+  local tag="$1" packages="$2" vs_dir="$3" vc_zip="$4" x64_bat="$5" conan_msvc="$6" vs_major="$7" vs_version="$8" vswhere_json="$9"
   echo "=== Building ${tag} ==="
   docker build \
     --build-arg "PACKAGES_DIR=${packages}" \
@@ -55,19 +55,20 @@ build_msvc() {
     --build-arg "CONAN_MSVC_VERSION=${conan_msvc}" \
     --build-arg "VS_MAJOR=${vs_major}" \
     --build-arg "VS_VERSION=${vs_version}" \
+    --build-arg "VSWHERE_JSON=${vswhere_json}" \
     -t "${tag}" -f msvc-cpp/Dockerfile .
 }
 
 build_2022() {
   check_packages "vagrant/packages-vs2022" "VC2022.zip"
   build_msvc "stort0/docker-wine:full-2022" \
-    "vagrant/packages-vs2022" "VS2022" "VC2022.zip" "x64-vs2022.bat" "194" "17" "17.14.47"
+    "vagrant/packages-vs2022" "VS2022" "VC2022.zip" "x64-vs2022.bat" "194" "17" "17.14.47" "vswhere-vs2022.json"
 }
 
 build_2026() {
   check_packages "vagrant/packages-vs2026" "VC2026.zip"
   build_msvc "stort0/docker-wine:full-2026" \
-    "vagrant/packages-vs2026" "VS2026" "VC2026.zip" "x64-vs2026.bat" "195" "18" "18.13.2"
+    "vagrant/packages-vs2026" "VS2026" "VC2026.zip" "x64-vs2026.bat" "195" "18" "18.13.2" "vswhere-vs2026.json"
 }
 
 case "$TARGET" in
