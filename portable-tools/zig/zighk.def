@@ -1,0 +1,5 @@
+LIBRARY zighk.dll
+EXPORTS
+  NtLockFile=zighk_NtLockFile
+  NtUnlockFile=zighk_NtUnlockFile
+  NtQueryAttributesFile=zighk_NtQueryAttributesFile

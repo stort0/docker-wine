@@ -101,32 +101,6 @@ case "$platform" in
             ln -sfn "$src" "/usr/local/bin/$name"
         done
 
-        # Also expose Windows .exe launchers in C:\Tools\<folder> so Windows
-        # CMake (find_program) and Windows CMD can find the tool. Each launcher
-        # is a small shim that runs the corresponding native Linux binary.
-        shim="$tool_dir/.msvc-unix-shim.exe"
-        if [ -f "$shim" ] && ((${#binaries[@]})); then
-            extra=/home/wine/.wine/drive_c/x64.extra.bat
-            win_dir="/home/wine/.wine/drive_c/Tools/$folder"
-            win_dir_win="C:\\Tools\\$folder"
-
-            rm -rf "$win_dir"
-            mkdir -p "$win_dir"
-            for b in "${binaries[@]}"; do
-                name="$(basename -- "$b")"
-                install -o wine -g root -m 755 "$shim" "$win_dir/$name.exe"
-            done
-            chown wine:root "$win_dir"
-            chmod 755 "$win_dir"
-
-            touch "$extra"
-            if ! grep -qF "$win_dir_win" "$extra"; then
-                printf 'set PATH=%%PATH%%;%s\r\n' "$win_dir_win" >> "$extra"
-            fi
-            chown wine:root "$extra"
-            chmod 664 "$extra"
-        fi
-        rm -f "$shim"
         ;;
     *)
         echo "install-portable-tool.sh: unknown platform '$platform'" >&2

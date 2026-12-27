@@ -131,8 +131,9 @@ load_recipe() {
     TOOL_BINARIES=()
     TOOL_PATH_DIRS=()
     TOOL_ALIASES=()
-    TOOL_WINDOWS_SHIM=""
     TOOL_LINUX_WRAPPERS=""
+    TOOL_PREPARE_SCRIPT=""
+    TOOL_WINDOWS_SETUP_SCRIPT=""
 
     # shellcheck disable=SC1090
     source "$file"
@@ -157,12 +158,7 @@ load_recipe() {
     [[ "$TOOL_FOLDER" =~ ^[A-Za-z0-9._-]+$ ]] ||
         die "$file: invalid TOOL_FOLDER '$TOOL_FOLDER'"
 
-    TOOL_WINDOWS_SHIM="${TOOL_WINDOWS_SHIM:-yes}"
     TOOL_LINUX_WRAPPERS="${TOOL_LINUX_WRAPPERS:-yes}"
-    case "$TOOL_WINDOWS_SHIM" in
-        yes|no) ;;
-        *) die "$file: invalid TOOL_WINDOWS_SHIM '$TOOL_WINDOWS_SHIM' (use yes or no)" ;;
-    esac
     case "$TOOL_LINUX_WRAPPERS" in
         yes|no) ;;
         *) die "$file: invalid TOOL_LINUX_WRAPPERS '$TOOL_LINUX_WRAPPERS' (use yes or no)" ;;
@@ -206,18 +202,54 @@ load_recipe() {
             die "$file: invalid TOOL_ALIASES command '$alias_cmd'"
     done
 
+    if [ -n "$TOOL_PREPARE_SCRIPT" ]; then
+        case "$TOOL_PREPARE_SCRIPT" in
+            /*) ;;
+            *) TOOL_PREPARE_SCRIPT="$ROOT/$TOOL_PREPARE_SCRIPT" ;;
+        esac
+        [ -f "$TOOL_PREPARE_SCRIPT" ] ||
+            die "$file: TOOL_PREPARE_SCRIPT not found: $TOOL_PREPARE_SCRIPT"
+    fi
+    if [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+        [ "$TOOL_PLATFORM" = windows ] ||
+            die "$file: TOOL_WINDOWS_SETUP_SCRIPT is only valid for windows tools"
+        case "$TOOL_WINDOWS_SETUP_SCRIPT" in
+            /*) ;;
+            *) TOOL_WINDOWS_SETUP_SCRIPT="$ROOT/$TOOL_WINDOWS_SETUP_SCRIPT" ;;
+        esac
+        [ -f "$TOOL_WINDOWS_SETUP_SCRIPT" ] ||
+            die "$file: TOOL_WINDOWS_SETUP_SCRIPT not found: $TOOL_WINDOWS_SETUP_SCRIPT"
+    fi
+
+    TOOL_PREPARE_HASH=""
+    if [ -n "$TOOL_PREPARE_SCRIPT" ] || [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+        local prepare_dir=""
+        if [ -n "$TOOL_PREPARE_SCRIPT" ]; then
+            prepare_dir="$(dirname "$TOOL_PREPARE_SCRIPT")"
+        fi
+        TOOL_PREPARE_HASH="$(
+            {
+                if [ -n "$TOOL_PREPARE_SCRIPT" ]; then
+                    cat "$TOOL_PREPARE_SCRIPT"
+                    find "$prepare_dir" -maxdepth 1 -type f -print0 |
+                        LC_ALL=C sort -z | xargs -0 -r cat
+                fi
+                if [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+                    cat "$TOOL_WINDOWS_SETUP_SCRIPT"
+                fi
+            } | sha256sum | awk '{print $1}'
+        )"
+    fi
+
     TOOL_LABEL_KEY="org.docker-wine.portable.${TOOL_NAME//[^A-Za-z0-9_.-]/-}"
     TOOL_LABEL_VALUE="$(
         {
             printf '%s\n' "$TOOL_SHA256" "$TOOL_PLATFORM" "$TOOL_ARCHIVE" "$TOOL_FOLDER"
-            printf '%s\n' "$TOOL_WINDOWS_SHIM" "$TOOL_LINUX_WRAPPERS"
+            printf '%s\n' "$TOOL_LINUX_WRAPPERS"
+            printf '%s\n' "${TOOL_PREPARE_SCRIPT:-}" "${TOOL_WINDOWS_SETUP_SCRIPT:-}" "$TOOL_PREPARE_HASH"
             printf '%s\n' "${TOOL_BINARIES[@]}"
             printf '%s\n' "${TOOL_PATH_DIRS[@]}"
             printf '%s\n' "${TOOL_ALIASES[@]}"
-            if [ "$TOOL_PLATFORM" = linux ] && [ "$TOOL_WINDOWS_SHIM" = yes ]; then
-                cat "$ROOT/portable-tools/unix-shim/unix-shim.c" \
-                    "$ROOT/portable-tools/unix-shim/unix-shim.asm"
-            fi
             cat "$ROOT/portable-tools/install-portable-tool.sh"
         } | sha256sum | awk '{print $1}'
     )"
@@ -249,48 +281,12 @@ fetch_archive() {
     mv "$tmp" "$ARCHIVE"
 }
 
-ensure_unix_shim() {
-    [ "$TOOL_PLATFORM" = linux ] && [ "$TOOL_WINDOWS_SHIM" = yes ] || return 0
-
-    local src_hash
-    src_hash="$(
-        cat "$ROOT/portable-tools/unix-shim/unix-shim.c" \
-            "$ROOT/portable-tools/unix-shim/unix-shim.asm" | sha256sum | awk '{print $1}'
-    )"
-    UNIX_SHIM="$CACHE_DIR/shims/unix-shim-${src_hash}.exe"
-    [ -f "$UNIX_SHIM" ] && return 0
-
-    echo "Building the Unix launcher shim ..."
-    local workdir
-    workdir="$(mktemp -d "${TMPDIR:-/tmp}/msvc-unix-shim.XXXXXX")"
-    cp "$ROOT/portable-tools/unix-shim/unix-shim.c" \
-        "$ROOT/portable-tools/unix-shim/unix-shim.asm" "$workdir/"
-    chmod 777 "$workdir"
-    chmod 644 "$workdir/unix-shim.c" "$workdir/unix-shim.asm"
-
-    if ! docker run --rm --entrypoint bash -v "$workdir:/work" \
-        "$IMAGE_REPO:${tags[0]}" -c '
-        set -e
-        cd /work
-        ml64 /c /nologo /Foshim_asm.obj unix-shim.asm
-        cl /nologo /O2 /W3 /c /Foshim_c.obj unix-shim.c
-        cl /nologo shim_c.obj shim_asm.obj /Fe:unix-shim.exe /link /subsystem:console shell32.lib
-    '; then
-        rm -rf "$workdir"
-        die "failed to build the Unix launcher shim"
-    fi
-    [ -f "$workdir/unix-shim.exe" ] || {
-        rm -rf "$workdir"
-        die "Unix launcher shim was not produced"
-    }
-    mkdir -p "$(dirname "$UNIX_SHIM")"
-    mv "$workdir/unix-shim.exe" "$UNIX_SHIM.tmp.$$"
-    rm -rf "$workdir"
-    mv "$UNIX_SHIM.tmp.$$" "$UNIX_SHIM"
-}
-
 prepare_context() {
-    CONTEXT="$CACHE_DIR/extracted/${TOOL_NAME}-${TOOL_SHA256}"
+    if [ -n "$TOOL_PREPARE_SCRIPT" ] || [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+        CONTEXT="$CACHE_DIR/prepared/${TOOL_NAME}-${TOOL_SHA256}-${TOOL_PREPARE_HASH:0:16}"
+    else
+        CONTEXT="$CACHE_DIR/extracted/${TOOL_NAME}-${TOOL_SHA256}"
+    fi
     if [ ! -d "$CONTEXT" ]; then
         local tmp="$CACHE_DIR/extracted/.tmp-${TOOL_NAME}-$$"
         rm -rf "$tmp"
@@ -316,6 +312,18 @@ prepare_context() {
         fi
         shopt -u nullglob dotglob
 
+        cp "$ROOT/portable-tools/install-portable-tool.sh" \
+            "$tmp/content/.msvc-install-portable-tool.sh"
+        if [ -n "$TOOL_PREPARE_SCRIPT" ]; then
+            echo "  preparing $TOOL_NAME $TOOL_VERSION ..."
+            CACHE_DIR="$CACHE_DIR" ROOT="$ROOT" \
+                TOOL_BUILD_IMAGE="$IMAGE_REPO:${tags[0]}" \
+                bash "$TOOL_PREPARE_SCRIPT" "$tmp/content"
+        fi
+        if [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+            cp "$TOOL_WINDOWS_SETUP_SCRIPT" "$tmp/content/.msvc-windows-setup.sh"
+        fi
+
         rm -rf "$CONTEXT"
         mkdir -p "$(dirname "$CONTEXT")"
         mv "$tmp/content" "$CONTEXT"
@@ -324,10 +332,8 @@ prepare_context() {
 
     cp "$ROOT/portable-tools/install-portable-tool.sh" \
         "$CONTEXT/.msvc-install-portable-tool.sh"
-    if [ "$TOOL_PLATFORM" = linux ] && [ "$TOOL_WINDOWS_SHIM" = yes ]; then
-        cp "$UNIX_SHIM" "$CONTEXT/.msvc-unix-shim.exe"
-    else
-        rm -f "$CONTEXT/.msvc-unix-shim.exe"
+    if [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+        cp "$TOOL_WINDOWS_SETUP_SCRIPT" "$CONTEXT/.msvc-windows-setup.sh"
     fi
 }
 
@@ -382,6 +388,11 @@ build_for_tag() {
                 printf "'%s' " "$b"
             done
         fi
+        if [ -n "$TOOL_WINDOWS_SETUP_SCRIPT" ]; then
+            printf " && bash '%s/.msvc-windows-setup.sh' '%s' '%s' '/home/wine/.wine/drive_c/x64.extra.bat'" \
+                "$dest" "$dest" "$TOOL_FOLDER"
+            printf " && rm -f '%s/.msvc-windows-setup.sh'" "$dest"
+        fi
         printf '\n\nUSER wine\n'
     } >"$dockerfile"
 
@@ -392,7 +403,6 @@ for recipe in "${recipes[@]}"; do
     load_recipe "$recipe"
     echo "=== $TOOL_NAME $TOOL_VERSION ==="
     fetch_archive
-    ensure_unix_shim
     prepare_context
     for tag in "${tags[@]}"; do
         build_for_tag "$tag"
