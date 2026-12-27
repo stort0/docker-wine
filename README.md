@@ -42,7 +42,8 @@ A full MSVC installation is extracted from Windows because it is not freely redi
 ./build-docker-images.sh 2026       # base + VS 2026 image
 ```
 
-`build-docker-images.sh` does not download the Windows toolchain archives; it verifies that they already exist and points to `./download-tools.sh` if any are missing.
+> [!NOTE]
+> `build-docker-images.sh` does **not** download the Windows toolchain archives.
 
 To regenerate the toolchain zips from scratch:
 
