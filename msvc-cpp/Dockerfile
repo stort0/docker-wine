@@ -72,6 +72,8 @@ RUN sed -i 's/manager/store/g' /home/wine/.wine/drive_c/Tools/Git/etc/gitconfig
 # Linux-side wrappers so the Windows toolchain works from bash, docker exec and
 # plain devcontainers (no custom terminal profile required).
 COPY --chown=root:root msvc-cpp/wine-run /usr/local/bin/wine-run
+COPY --chown=root:root msvc-cpp/patch-wine-cmd.py /tmp/patch-wine-cmd.py
+RUN /usr/bin/python3 /tmp/patch-wine-cmd.py && rm -f /tmp/patch-wine-cmd.py
 COPY --chown=wine:root msvc-cpp/msvc-run.bat /home/wine/.wine/drive_c/msvc-run.bat
 COPY --chown=wine:root msvc-cpp/vswhere.c /home/wine/.wine/drive_c/vswhere.c
 RUN chmod 755 /usr/local/bin/wine-run \
