@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Run a Windows tool from the image's x64 environment via Wine (for bash / docker exec).
+set -euo pipefail
+
+tool="$(basename -- "$0")"
+
+if [ "$(id -u)" -eq 0 ]; then
+    if command -v runuser >/dev/null 2>&1; then
+        exec runuser -u wine -- env HOME=/home/wine USER=wine LOGNAME=wine PATH="$PATH" "$0" "$@"
+    fi
+    echo "msvc-wine-run: run as user 'wine' (Wine cannot use /home/wine as root)" >&2
+    exit 1
+fi
+
+export HOME="${HOME:-/home/wine}"
+export WINEPREFIX="${WINEPREFIX:-/home/wine/.wine}"
+export WINEARCH="${WINEARCH:-win64}"
+export WINEDEBUG="${WINEDEBUG:--all,err}"
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
+    export XDG_RUNTIME_DIR="/tmp/runtime-wine-$(id -u)"
+    mkdir -p "$XDG_RUNTIME_DIR"
+    chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null || true
+fi
+
+runner="$WINEPREFIX/drive_c/msvc-run.bat"
+if [ ! -f "$runner" ]; then
+    printf '@echo off\r\ncall C:\\x64.bat >nul 2>&1\r\n%%*\r\nset "_msvc_rc=%%ERRORLEVEL%%"\r\nif defined MSVC_WINE_KILL_HELPERS (\r\n  taskkill /F /IM mspdbsrv.exe >nul 2>&1\r\n  taskkill /F /IM vctip.exe >nul 2>&1\r\n)\r\nexit /b %%_msvc_rc%%\r\n' > "$runner"
+fi
+
+# When output is captured (pipes, command substitution, docker exec without
+# -t), stop MSVC helper processes after the command so they cannot keep the
+# caller's pipe open.
+if [ ! -t 0 ] || [ ! -t 1 ]; then
+    export MSVC_WINE_KILL_HELPERS=1
+fi
+
+# Start the Wine server/services with stdio redirected to /dev/null. Do not
+# call `wineboot -u`: it re-runs wine.inf installers via rundll32 and can pop
+# up "rundll32.exe - This application could not be started" dialogs. A no-op
+# Wine command boots the existing prefix and detaches the backend services
+# from the caller's pipes, so pipes/command substitution do not hang.
+if ! pgrep -x wineserver >/dev/null 2>&1; then
+    wine cmd /c exit </dev/null >/dev/null 2>&1 || true
+fi
+
+exec wine cmd /c 'C:\msvc-run.bat' "$tool" "$@"

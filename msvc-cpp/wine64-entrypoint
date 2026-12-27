@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+export HOME="${HOME:-/home/wine}"
+export WINEPREFIX="${WINEPREFIX:-/home/wine/.wine}"
+export WINEARCH="${WINEARCH:-win64}"
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
+    export XDG_RUNTIME_DIR="/tmp/runtime-wine-$(id -u)"
+    mkdir -p "$XDG_RUNTIME_DIR"
+    chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null || true
+fi
+
+batch=/home/wine/.wine/drive_c/entrypoint.bat
+printf '@echo off\r\ncall C:\\x64.bat\r\n' > "$batch"
+if (($#)); then
+    printf '%%*\r\n' >> "$batch"
+fi
+if (($# == 0)) || [ -t 0 ] || [ -t 1 ]; then
+    printf 'cmd /k\r\n' >> "$batch"
+fi
+
+wine64 cmd /k C:\\entrypoint.bat "$@"
+
+rm -f "$batch"
+exit 0

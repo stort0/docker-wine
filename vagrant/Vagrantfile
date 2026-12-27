@@ -1,0 +1,48 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+#
+# Provisions the shared Windows 11 VM used to install Visual Studio and pack
+# its VC / Windows SDK folders into vagrant/packages-vs2022 (VS 2022) or
+# vagrant/packages-vs2026 (VS 2026).
+#
+# Select the target with VS_TARGET=2022 or VS_TARGET=2026 (default: 2026).
+# Normally invoked through ../download-tools.sh.
+
+VS_TARGET = ENV.fetch("VS_TARGET", "2026")
+TARGETS = {
+  "2022" => {
+    box: "gusztavvargadr/windows-11",
+    vm_name: "windows-11-cpp-vs2022",
+    packages_dir: "packages-vs2022",
+    provision_args: "-Version 2022",
+    memory: "8192",
+  },
+  "2026" => {
+    box: "gusztavvargadr/windows-11",
+    vm_name: "windows-11-cpp-vs2026",
+    packages_dir: "packages-vs2026",
+    provision_args: "-Version 2026",
+    memory: "12288",
+  },
+}
+target = TARGETS[VS_TARGET]
+raise "Unsupported VS_TARGET=#{VS_TARGET.inspect}; use 2022 or 2026" unless target
+
+Vagrant.configure("2") do |config|
+  config.vm.box = target[:box]
+  config.vm.synced_folder "#{target[:packages_dir]}/", "C:\\Packages"
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = target[:vm_name]
+    vb.gui = false
+    vb.cpus = 4
+    vb.memory = target[:memory]
+  end
+
+  config.winrm.timeout = 1800 # 30 minutes
+  config.vm.boot_timeout = 1800 # 30 minutes
+
+  config.vm.provision "shell",
+    path: "install_tools.ps1",
+    args: target[:provision_args]
+end

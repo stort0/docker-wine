@@ -1,0 +1,6 @@
+vagrant/packages-vs2022/*.zip
+vagrant/packages-vs2026/*.zip
+vagrant/.vagrant*
+
+.idea/
+portable-tools/.cache/
