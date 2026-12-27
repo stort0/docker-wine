@@ -4,6 +4,9 @@ set -euo pipefail
 export HOME="${HOME:-/home/wine}"
 export WINEPREFIX="${WINEPREFIX:-/home/wine/.wine}"
 export WINEARCH="${WINEARCH:-win64}"
+# Headless CLI image: disable Wine's X11/Wayland drivers so explorer/services
+# startup does not probe Mesa EGL/Zink in devcontainers and print GPU warnings.
+export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+${WINEDLLOVERRIDES};}winex11.drv=d;winewayland.drv=d"
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
     export XDG_RUNTIME_DIR="/tmp/runtime-wine-$(id -u)"
     mkdir -p "$XDG_RUNTIME_DIR"
