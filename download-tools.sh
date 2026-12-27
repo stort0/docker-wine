@@ -14,7 +14,8 @@ set -euo pipefail
 cd "$(dirname "$0")/vagrant"
 
 TARGET="${1:-all}"
-VAGRANT_BOX="gusztavvargadr/windows-11"
+VAGRANT_BOX="${WINDOWS_BOX:-gusztavvargadr/windows-11}"
+export WINDOWS_BOX="$VAGRANT_BOX"
 
 ensure_vagrant_box() {
   if VAGRANT_NO_COLOR=1 vagrant box list |

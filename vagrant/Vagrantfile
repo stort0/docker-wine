@@ -6,19 +6,21 @@
 # vagrant/packages-vs2026 (VS 2026).
 #
 # Select the target with VS_TARGET=2022 or VS_TARGET=2026 (default: 2026).
+# Select another box with WINDOWS_BOX=user/box (default: gusztavvargadr/windows-11).
 # Normally invoked through ../download-tools.sh.
 
 VS_TARGET = ENV.fetch("VS_TARGET", "2026")
+WINDOWS_BOX = ENV.fetch("WINDOWS_BOX", "gusztavvargadr/windows-11")
 TARGETS = {
   "2022" => {
-    box: "gusztavvargadr/windows-11",
+    box: WINDOWS_BOX,
     vm_name: "windows-11-cpp-vs2022",
     packages_dir: "packages-vs2022",
     provision_args: "-Version 2022",
     memory: "8192",
   },
   "2026" => {
-    box: "gusztavvargadr/windows-11",
+    box: WINDOWS_BOX,
     vm_name: "windows-11-cpp-vs2026",
     packages_dir: "packages-vs2026",
     provision_args: "-Version 2026",

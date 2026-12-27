@@ -31,9 +31,12 @@ A full MSVC installation is extracted from Windows because it is not freely redi
 * For the `./download-tools.sh` flow only:
   * VirtualBox 7.x
   * Vagrant 2.x
-  * Vagrant box `gusztavvargadr/windows-11` (downloaded automatically if missing)
-* Vagrant's built-in WinRM support
-  * Ruby Erb is required (`extra/ruby-erb` on Arch)
+  * Vagrant box `gusztavvargadr/windows-11` (downloaded automatically if missing; override with `WINDOWS_BOX=...`)
+  * Vagrant's built-in WinRM support
+    * Ruby Erb is required (`extra/ruby-erb` on Arch)
+* For `./update-portable-tools.sh` only (downloads/builds portable tools):
+  * `curl`, `unzip`, `tar`, `sha256sum`, `awk`
+  * `python3`
 
 ## Build
 
@@ -53,6 +56,9 @@ To regenerate the toolchain zips from scratch:
 ./download-tools.sh                 # both (2022 then 2026)
 ./download-tools.sh 2022            # Windows 11 VM -> vagrant/packages-vs2022/*.zip
 ./download-tools.sh 2026            # Windows 11 VM -> vagrant/packages-vs2026/*.zip
+
+# use a custom Vagrant box
+WINDOWS_BOX=user/windows-11 ./download-tools.sh 2026
 ```
 
 ### Portable tools without rebuilding the toolchain
