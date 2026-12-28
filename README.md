@@ -22,7 +22,7 @@ A full MSVC installation is extracted from Windows because it is not freely redi
 
 * Dual-Core CPU with VT-x/AMD-v enabled (for regenerating zips via VirtualBox)
 * 16 GB RAM
-* Disk: ~100 GB to regenerate everything and build images (toolchain zips ~2.6 GB, Windows 11 Vagrant box ~13 GB plus temporary VM disk, Docker images ~25 GB of unique layers / ~37 GB summed across tags, plus build cache and temp space)
+* Disk: ~65GB
 * Fast internet connection (only needed for regenerating zips or if base image is missing)
 
 ### Software
