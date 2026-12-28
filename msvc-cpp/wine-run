@@ -2,7 +2,7 @@
 # Run a Windows tool from the image's x64 environment via Wine (for bash / docker exec).
 set -euo pipefail
 
-tool="$(basename -- "$0")"
+tool="${WINE_RUN_TOOL:-$(basename -- "$0")}"
 
 if [ "$(id -u)" -eq 0 ]; then
     if command -v runuser >/dev/null 2>&1; then
