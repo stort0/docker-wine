@@ -2,7 +2,7 @@
 
 > Fork of [madduci/docker-msvc-cpp](https://github.com/madduci/docker-msvc-cpp)
 
-Reproducible Linux-based Docker images for cross-compiling with the MSVC compiler, Conan, CMake, Ninja and WiX Toolset, usable as CI base images.
+Reproducible Linux-based Docker images for cross-compiling with the MSVC compiler using wine.
 
 Two MSVC toolchains can be built from this single repository:
 
@@ -72,7 +72,7 @@ WINDOWS_BOX=user/windows-11 ./download-tools.sh 2026
 ./update-portable-tools.sh --tag full-2026 zig   # only one image tag
 ```
 
-To add another app, create a `portable-tools/<name>.conf`. See [`portable-tools/README.md`](portable-tools/README.md).
+To add another app, create a `portable-tools/<name>.conf`. See [`portable-tools/README.md`](portable-tools/README.md). The bundled recipes provide Python 3.14, Node.js 26 (`node`, `npm`, `npx`) and Zig 0.17 in the `full-*` images (not `base`).
 
 ## Usage
 
