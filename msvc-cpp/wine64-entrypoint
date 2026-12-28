@@ -17,8 +17,7 @@ batch=/home/wine/.wine/drive_c/entrypoint.bat
 printf '@echo off\r\ncall C:\\x64.bat\r\n' > "$batch"
 if (($#)); then
     printf '%%*\r\n' >> "$batch"
-fi
-if (($# == 0)) || [ -t 0 ] || [ -t 1 ]; then
+else
     printf 'cmd /k\r\n' >> "$batch"
 fi
 
