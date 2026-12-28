@@ -1,4 +1,4 @@
-FROM ubuntu:24.04
+FROM ubuntu:24.04 AS wine-prefix
 
 # UID/GID of the wine user. Defaults to the usual first Linux user, and
 # build-docker-images.sh passes the invoking host user's IDs. Frees the base
@@ -40,7 +40,7 @@ RUN export DEBIAN_FRONTEND="noninteractive" \
     && apt-get clean \
     && apt-get autoremove --purge \
     && rm -rf /var/cache/apt/* \
-    && rm -rf /tmp/*  \
+    && rm -rf /tmp/* \
     && echo "Creating wine user" \
     && mkdir -p /home/wine \
     && (userdel ubuntu 2>/dev/null || true) \
@@ -66,9 +66,44 @@ RUN echo "Initializing the wine environment for the current user" && \
     && winetricks --unattended win10 \
     && wineserver -w
 
+FROM ubuntu:24.04
+
+ARG WINE_UID=1000
+ARG WINE_GID=1000
+
+ENV WINEARCH=win64 \
+    WINEDEBUG=-all,err \
+    DISPLAY=:0.0
+
+RUN export DEBIAN_FRONTEND="noninteractive" \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=wine-prefix /etc/apt/keyrings/winehq-archive.key /etc/apt/keyrings/winehq-archive.key
+COPY --from=wine-prefix /etc/apt/sources.list.d/winehq.sources /etc/apt/sources.list.d/winehq.sources
+
+RUN export DEBIAN_FRONTEND="noninteractive" \
+    && dpkg --add-architecture i386 \
+    && apt-get update \
+    && apt-get install -y --install-recommends winehq-devel \
+    && apt-get autoclean \
+    && apt-get clean \
+    && apt-get autoremove --purge -y \
+    && rm -rf /var/cache/apt/* /var/lib/apt/lists/* /tmp/* \
+    && mkdir -p /home/wine \
+    && (userdel ubuntu 2>/dev/null || true) \
+    && rm -rf /home/ubuntu \
+    && (groupdel ubuntu 2>/dev/null || true) \
+    && groupadd --gid ${WINE_GID} wine \
+    && useradd -M -d /home/wine --shell /bin/bash --uid ${WINE_UID} --gid ${WINE_GID} wine
+
+COPY --from=wine-prefix --chown=wine:wine /home/wine /home/wine
+
 # Wine's unified binary is `wine`; provide `wine64` for the entrypoint/scripts
-USER root
 RUN ln -sf /opt/wine-devel/bin/wine /usr/bin/wine64
 USER wine
+
+WORKDIR /home/wine
 
 ENTRYPOINT [ "/bin/bash", "-c", "wine64 cmd" ]
